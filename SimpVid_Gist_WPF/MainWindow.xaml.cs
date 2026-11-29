@@ -20,12 +20,15 @@ namespace SimpVid_Gist_WPF
         private readonly YoutubeClient _youtubeClient = new YoutubeClient();
         private readonly HttpClient _httpClient = new HttpClient();
         private readonly string _saveFilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SimpVid Gist", "userdata.txt");
+        private string systemPrompt;
+        private string videoTitle;
         public MainWindow()
         {
             InitializeComponent();
 
             // Load previous user configurations
             LoadFromAppData();
+
         }
 
         private async void ExtractButton_Click(object sender, RoutedEventArgs e)
@@ -43,10 +46,14 @@ namespace SimpVid_Gist_WPF
             ExtractButton.Content = "Fetching transcript tracks...";
             try
             {
-                // 1. Fetch the caption tracks available for the video
+                // Fetch the caption tracks available for the video
                 var trackManifest = await _youtubeClient.Videos.ClosedCaptions.GetManifestAsync(videoInput);
 
-                // 2. Grab track with specified language
+                // Fetch the video title
+                var video = await _youtubeClient.Videos.GetAsync(videoInput);
+                videoTitle = video.Title;
+
+                // Grab track with specified language
                 // Default Fallback: English
                 string targetLangCode = (LanguageCodeComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "en";
                 // ?. Means if not null, then...
@@ -58,21 +65,21 @@ namespace SimpVid_Gist_WPF
                 {
                     ExtractButton.Content = "Downloading transcript...";
 
-                    // 3. Download the actual transcript contents
+                    // Download the actual transcript contents
                     var closedCaptionTrack = await _youtubeClient.Videos.ClosedCaptions.GetAsync(trackInfo);
 
-                    // 4. Compile the text segments together
+                    // Compile the text segments together
                     var transcriptBuilder = new StringBuilder();
                     foreach (var caption in closedCaptionTrack.Captions)
                     {
-                        // Exclude empty entries or music tags like [Music] if desired
+                        // Exclude empty entries
                         if (!string.IsNullOrWhiteSpace(caption.Text))
                         {
                             transcriptBuilder.AppendLine(caption.Text);
                         }
                     }
 
-                    // 5. Output to the UI
+                    // Output to the UI
                     TranscriptTextBox.Text = transcriptBuilder.ToString();
 
                     SummarizeButton.IsEnabled = true;
@@ -118,13 +125,13 @@ namespace SimpVid_Gist_WPF
             }
             if (string.IsNullOrWhiteSpace(apiUrl))
             {
-                SummaryTextBox.AppendText("Sorry, please enter the AI Base URL.\nYou can click \"Save AI Base URL and Model Name\" afterwards.\n");
+                SummaryTextBox.AppendText("Sorry, please enter the AI Base URL.\nYou can save them afterwards.\n");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(modelName))
             {
-                SummaryTextBox.AppendText("Sorry, please enter the Model Name.\nYou can click \"Save AI Base URL and Model Name\" afterwards.\n");
+                SummaryTextBox.AppendText("Sorry, please enter the Model Name.\nYou can save them afterwards.\n");
                 return;
             }
             // Lock UI elements during network traffic
@@ -157,6 +164,7 @@ namespace SimpVid_Gist_WPF
         /// <summary>
         /// Universal HTTP wrapper for standard AI endpoints, now supporting Streaming!
         /// </summary>
+
         private async IAsyncEnumerable<string> CallAiApiStreamAsync(string apiKey, string transcriptContent, string apiUrl, string modelName)
         {
             var requestBody = new JsonObject
@@ -167,9 +175,7 @@ namespace SimpVid_Gist_WPF
             new JsonObject
             {
                 ["role"] = "system",
-                ["content"] = "You are an expert AI summarizer. Summarize the following YouTube transcript into clear, structured paragraphs. You may use bullet points. " +
-                "NOTICE: 1. The VERY FIRST line of your response MUST be a single short sentence (under 80 characters, no quotes, no colons) describing the overall topic of the video. Leave one blank line after the provided summary."
-                +"2. Avoid using Markdown. Respond with Plain Text."
+                ["content"] = systemPrompt
             },
             new JsonObject
             {
@@ -251,7 +257,7 @@ namespace SimpVid_Gist_WPF
 
         private void SaveButton_Click(object sender, RoutedEventArgs e)
         {
-            string dataToSave = BaseUrlTextBox.Text + "\n" + ModelTextBox.Text;
+            string dataToSave = BaseUrlTextBox.Text + "\n" + ModelTextBox.Text + "\n" + SystemPromptTextBox.Text;
             SaveToAppData("userdata.txt", dataToSave);
         }
 
@@ -296,6 +302,20 @@ namespace SimpVid_Gist_WPF
                         ModelTextBox.Text = lines[1];
                     }
 
+                    if (lines.Length >= 3)
+                    {
+
+                        systemPrompt = string.Join(
+                            Environment.NewLine, lines[2..]
+                        );
+                        SystemPromptTextBox.Text = systemPrompt;
+                    }
+                    else
+                    {
+                        systemPrompt = "You are an expert AI summarizer. Summarize the following YouTube transcript into clear, structured paragraphs. You may use bullet points.\r\n\r\nNOTICE: Avoid using Markdown. Respond with Plain Text.";
+                        SystemPromptTextBox.Text = systemPrompt;
+                    }
+
                 }
             }
             catch (Exception ex)
@@ -309,15 +329,13 @@ namespace SimpVid_Gist_WPF
             string transcript = TranscriptTextBox.Text.Trim();
             string summary = SummaryTextBox.Text.Trim();
 
-            // The first line of the AI summary is the overall video info, used as the file name.
-            string overallInfo = "";
+            // The video title will be the new file name starting with version 1.5        
             string detailedSummary = summary;
             if (!string.IsNullOrEmpty(summary))
             {
                 string[] lines = summary.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
                 if (lines.Length > 0)
                 {
-                    overallInfo = lines[0].Trim();
                     if (lines.Length > 1)
                     {
                         detailedSummary = string.Join(Environment.NewLine, lines, 1, lines.Length - 1).Trim();
@@ -328,14 +346,15 @@ namespace SimpVid_Gist_WPF
             // Build a safe file name from the overall info line.
             string exportTime = DateTime.Now.ToString("yyyy-MM-dd, HH_mm_ss");
             string baseFileName;
-            string fileFirstLine="SimpVid Gist Export at " + exportTime.Replace("_",":");
-            if (string.IsNullOrWhiteSpace(overallInfo) || overallInfo.StartsWith("Sorry"))
-            {
+            string timeAndDate="SimpVid Gist Export at " + exportTime.Replace("_",":");
+
+            if (string.IsNullOrWhiteSpace(videoTitle))
+            {   // Fall back to time and date if the transcript is found but the video title isn't
                 baseFileName = "SimpVid Gist Export at " + exportTime;
             }
             else
             {
-                string safeName = overallInfo;
+                string safeName = videoTitle;
                 foreach (char c in Path.GetInvalidFileNameChars())
                 {
                     safeName = safeName.Replace(c, '_');
@@ -357,7 +376,7 @@ namespace SimpVid_Gist_WPF
                     // Put together two parts.
                     StringBuilder fileContent = new StringBuilder();
                     // First line of the file: overall video info (same text as the file name).
-                    fileContent.AppendLine(string.IsNullOrWhiteSpace(overallInfo) ? $"{fileFirstLine}" : overallInfo + "\n" + fileFirstLine);
+                    fileContent.AppendLine(string.IsNullOrWhiteSpace(videoTitle) ? $"{timeAndDate}" : videoTitle + "\n" + timeAndDate);
                     fileContent.AppendLine();
 
                     fileContent.AppendLine("========================================");
@@ -411,5 +430,10 @@ namespace SimpVid_Gist_WPF
             WindowState = WindowState.Minimized;
         }
 
+        private async void SystemPromptTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            await Task.Delay(500);
+            systemPrompt = SystemPromptTextBox.Text;
+        }
     }
 }
