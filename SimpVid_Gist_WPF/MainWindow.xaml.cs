@@ -330,18 +330,6 @@ namespace SimpVid_Gist_WPF
             string summary = SummaryTextBox.Text.Trim();
 
             // The video title will be the new file name starting with version 1.5        
-            string detailedSummary = summary;
-            if (!string.IsNullOrEmpty(summary))
-            {
-                string[] lines = summary.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
-                if (lines.Length > 0)
-                {
-                    if (lines.Length > 1)
-                    {
-                        detailedSummary = string.Join(Environment.NewLine, lines, 1, lines.Length - 1).Trim();
-                    }
-                }
-            }
 
             // Build a safe file name from the overall info line.
             string exportTime = DateTime.Now.ToString("yyyy-MM-dd, HH_mm_ss");
@@ -384,13 +372,13 @@ namespace SimpVid_Gist_WPF
                     fileContent.AppendLine("========================================");
                     fileContent.AppendLine(transcript);
 
-                    if (!string.IsNullOrEmpty(detailedSummary))
+                    if (!string.IsNullOrEmpty(summary))
                     {
                         fileContent.AppendLine();
                         fileContent.AppendLine("========================================");
                         fileContent.AppendLine("               AI SUMMARY               ");
                         fileContent.AppendLine("========================================");
-                        fileContent.AppendLine((string.IsNullOrWhiteSpace(detailedSummary) || detailedSummary.StartsWith("Sorry"))? "[No Summary Generated]" : detailedSummary);
+                        fileContent.AppendLine((string.IsNullOrWhiteSpace(summary) || summary.StartsWith("Sorry"))? "[No Summary Generated]" : summary);
                     }
 
                     // Write text to user-specified file path.
