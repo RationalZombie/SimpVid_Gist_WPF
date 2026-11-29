@@ -26,11 +26,11 @@ We all know that YouTube has a `Ask Gemini` Feature.
 
 - You can experience the modern Fluent Design, and even Mica transparency effect on Windows 11.
 
-- Here's what it looks like, and the txt file exported on `version 1.4.1`.
+- Here's what it looks like, and the txt file exported on `version 1.5`.
 
-<img width="401" height="1027" alt="SimpVid Gist v1.4.1 showing YouTube link been inserted and YouTube transcript and summary in their textboxes" src="https://github.com/user-attachments/assets/8e289224-86db-4be6-8a1a-b93910ce9558" />
+<img width="400" height="1026" alt="Screenshot of SimpVid Gist displaying YouTube video information, system prompt, and summary" src="https://github.com/user-attachments/assets/d56cd63a-fa68-43b8-bdbb-f223b7647bac" />
 
-<img width="332" height="554" alt="A text file displaying the video summary, with a title and time." src="https://github.com/user-attachments/assets/dd968481-0b22-4595-8b70-89f274898a98" />
+<img width="319" height="552" alt="Exported text with video title and time" src="https://github.com/user-attachments/assets/57b617d5-6c5e-4cc9-b473-65b28c661a94" />
 
 
 ## Technical Details
