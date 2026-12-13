@@ -164,7 +164,6 @@ namespace SimpVid_Gist_WPF
         /// <summary>
         /// Universal HTTP wrapper for standard AI endpoints, now supporting Streaming!
         /// </summary>
-
         private async IAsyncEnumerable<string> CallAiApiStreamAsync(string apiKey, string transcriptContent, string apiUrl, string modelName)
         {
             var requestBody = new JsonObject
@@ -180,7 +179,7 @@ namespace SimpVid_Gist_WPF
             new JsonObject
             {
                 ["role"] = "user",
-                ["content"] = transcriptContent
+                ["content"] = "Video Title:" + videoTitle + '\n' + "Transcript content:" + transcriptContent
             }
         },
                 ["temperature"] = 0.5,
