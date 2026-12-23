@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -20,8 +21,8 @@ namespace SimpVid_Gist_WPF
         private readonly YoutubeClient _youtubeClient = new YoutubeClient();
         private readonly HttpClient _httpClient = new HttpClient();
         private readonly string _saveFilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SimpVid Gist", "userdata.txt");
-        private string systemPrompt;
-        private string videoTitle;
+        private string? systemPrompt;
+        private string? videoTitle;
         public MainWindow()
         {
             InitializeComponent();
@@ -95,9 +96,11 @@ namespace SimpVid_Gist_WPF
             }
             finally
             {
-                // Always re-enable the button when done
+                // Always do these things when done
                 ExtractButton.IsEnabled = true;
                 ExtractButton.Content = "Extract Transcript";
+                videoTitleTextBlock.Text = videoTitle;
+                videoTitleTextBlock.Visibility = Visibility.Visible;
             }
         }
 
@@ -206,9 +209,8 @@ namespace SimpVid_Gist_WPF
                     using (Stream stream = await response.Content.ReadAsStreamAsync())
                     using (StreamReader reader = new StreamReader(stream))
                     {
-                        while (!reader.EndOfStream)
+                        while (await reader.ReadLineAsync() is string line)
                         {
-                            string line = await reader.ReadLineAsync();
                             if (string.IsNullOrWhiteSpace(line)) continue;
 
                             // 4. Server-Sent Events (SSE) usually prefix data with "data:"
@@ -224,9 +226,10 @@ namespace SimpVid_Gist_WPF
                                 {
                                     doc = JsonDocument.Parse(data);
                                 }
-                                catch
+                                catch (JsonException ex)
                                 {
-                                    continue; // Skip any malformed fragments safely
+                                    Debug.WriteLine("Json exception:", ex.Message);
+                                    continue;
                                 }
 
                                 using (doc)
@@ -237,9 +240,11 @@ namespace SimpVid_Gist_WPF
                                         var delta = choices[0].GetProperty("delta");
 
                                         // In streaming mode, the text is inside 'delta.content' instead of 'message.content'
-                                        if (delta.TryGetProperty("content", out JsonElement contentElement))
+                                        if (delta.TryGetProperty("content", out var contentElement)
+                                            && contentElement.ValueKind == JsonValueKind.String
+                                            && contentElement.GetString() is string text)
                                         {
-                                            yield return contentElement.GetString();
+                                            yield return text;
                                         }
                                     }
                                 }
@@ -268,10 +273,8 @@ namespace SimpVid_Gist_WPF
         {
             try
             {
-                // 写入文件（此处使用 UTF-8 编码，若文件已存在则覆盖）
                 File.WriteAllText(_saveFilePath, content, Encoding.UTF8);
-                MessageBox.Show($"Successfully saved.\nAt: {_saveFilePath}\nThe next time you open SimpVid Gist, your data will be automatically read.", "", MessageBoxButton.OK, MessageBoxImage.Information);
-
+                MessageBox.Show($"Successfully saved your base URL, model name and system prompt.\nAt: {_saveFilePath}\nThe next time you open SimpVid Gist, your data will be automatically read.", "", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
@@ -328,32 +331,16 @@ namespace SimpVid_Gist_WPF
             string transcript = TranscriptTextBox.Text.Trim();
             string summary = SummaryTextBox.Text.Trim();
 
-            // The video title will be the new file name starting with version 1.5        
-
-            // Build a safe file name from the overall info line.
+            // v1.5.2 and after: appends the save time to the saved file.
             string exportTime = DateTime.Now.ToString("yyyy-MM-dd, HH_mm_ss");
-            string baseFileName;
-            string timeAndDate="SimpVid Gist Export at " + exportTime.Replace("_",":");
-
-            if (string.IsNullOrWhiteSpace(videoTitle))
-            {   // Fall back to time and date if the transcript is found but the video title isn't
-                baseFileName = "SimpVid Gist Export at " + exportTime;
-            }
-            else
-            {
-                string safeName = videoTitle;
-                foreach (char c in Path.GetInvalidFileNameChars())
-                {
-                    safeName = safeName.Replace(c, '_');
-                }
-                baseFileName = safeName;
-            }
+            string fileName = $"{videoTitle} ({exportTime})";
+            string timeAndDate = "SimpVid Gist Export at " + exportTime.Replace("_", ":");
 
             // Initialize file save dialog box.
             SaveFileDialog saveFileDialog = new SaveFileDialog();
             saveFileDialog.Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*";
             saveFileDialog.DefaultExt = "txt";
-            saveFileDialog.FileName = baseFileName;
+            saveFileDialog.FileName = fileName;
 
             // If user clicked save...
             if (saveFileDialog.ShowDialog() == true)
@@ -377,7 +364,7 @@ namespace SimpVid_Gist_WPF
                         fileContent.AppendLine("========================================");
                         fileContent.AppendLine("               AI SUMMARY               ");
                         fileContent.AppendLine("========================================");
-                        fileContent.AppendLine((string.IsNullOrWhiteSpace(summary) || summary.StartsWith("Sorry"))? "[No Summary Generated]" : summary);
+                        fileContent.AppendLine((string.IsNullOrWhiteSpace(summary) || summary.StartsWith("Sorry")) ? "[No Summary Generated]" : summary);
                     }
 
                     // Write text to user-specified file path.

@@ -20,7 +20,7 @@
         </Grid.RowDefinitions>
         <DockPanel Grid.Row="0" Margin="0,5,0,5" VerticalAlignment="Center">
             <TextBlock Margin="16,0,0,0" FontSize="24" TextWrapping="Wrap" FontWeight="Bold" DockPanel.Dock="Left" VerticalAlignment="Center">SimpVid Gist</TextBlock>
-            <TextBlock Margin="4,0,0,0" Foreground="Gray" FontSize="14" TextWrapping="Wrap" DockPanel.Dock="Left" VerticalAlignment="Bottom">v1.5.1</TextBlock>
+            <TextBlock Margin="4,0,0,0" Foreground="Gray" FontSize="14" TextWrapping="Wrap" DockPanel.Dock="Left" VerticalAlignment="Bottom">v1.6</TextBlock>
             <Button Margin="0,0,10,0" FontSize="14" Name="Button_Close" Content="Close" DockPanel.Dock="Right" HorizontalAlignment="Right" Height="36" Click="Button_Close_Click" Background="#FE6584"
                     WindowChrome.IsHitTestVisibleInChrome="True">
                 <Button.Template>
@@ -113,6 +113,7 @@
                 </Button>
 
                 <TextBlock Margin="0,0,0,10" TextWrapping="Wrap" FontWeight="SemiBold">Transcript</TextBlock>
+                <TextBlock Name="videoTitleTextBlock" Margin="0,0,0,10" TextWrapping="Wrap" Visibility="Collapsed"/>
                 <TextBox x:Name="TranscriptTextBox" TextWrapping="Wrap" MinHeight="100" MaxHeight="200" IsReadOnly="True" AcceptsReturn="True"/>
 
                 <TextBlock Margin="0,20,0,20" TextWrapping="Wrap" Foreground="Gray">
