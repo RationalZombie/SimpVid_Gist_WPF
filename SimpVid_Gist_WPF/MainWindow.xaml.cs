@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using YoutubeExplode;
@@ -43,13 +44,14 @@ namespace SimpVid_Gist_WPF
             }
 
             // UI Feedback while working
+            LanguageCodeComboBox.IsEnabled = false;
             ExtractButton.IsEnabled = false;
             ExtractButton.Content = "Fetching transcript tracks...";
             try
             {
                 // Fetch the caption tracks available for the video
                 var trackManifest = await _youtubeClient.Videos.ClosedCaptions.GetManifestAsync(videoInput);
-
+                
                 // Fetch the video title
                 var video = await _youtubeClient.Videos.GetAsync(videoInput);
                 videoTitle = video.Title;
@@ -59,8 +61,9 @@ namespace SimpVid_Gist_WPF
                 string targetLangCode = (LanguageCodeComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "en";
                 // ?. Means if not null, then...
 
-                var trackInfo = trackManifest.GetByLanguage(targetLangCode)
-                                ?? trackManifest.Tracks.FirstOrDefault();
+                // Finds the first track whose language code matches targetLangCode, ignoring uppercase and lowercase differences.
+                var trackInfo = trackManifest.Tracks.FirstOrDefault(track =>
+                    string.Equals(track.Language.Code, targetLangCode, StringComparison.OrdinalIgnoreCase));
 
                 if (trackInfo != null)
                 {
@@ -87,7 +90,9 @@ namespace SimpVid_Gist_WPF
                 }
                 else
                 {
-                    TranscriptTextBox.Text = $"No transcript or captions found for this video in language {targetLangCode}.";
+                    var available = string.Join(", ", trackManifest.Tracks.Select(track => track.Language.Code).Distinct(StringComparer.OrdinalIgnoreCase));
+                    TranscriptTextBox.Text = $"No captions found for '{targetLangCode}'. " +
+                        $"Available languages: {(available.Length == 0 ? "none" : available)}.";
                 }
             }
             catch (Exception ex)
@@ -97,6 +102,7 @@ namespace SimpVid_Gist_WPF
             finally
             {
                 // Always do these things when done
+                LanguageCodeComboBox.IsEnabled = true;
                 ExtractButton.IsEnabled = true;
                 ExtractButton.Content = "Extract Transcript";
                 videoTitleTextBlock.Text = videoTitle;
@@ -333,7 +339,11 @@ namespace SimpVid_Gist_WPF
 
             // v1.5.2 and after: appends the save time to the saved file.
             string exportTime = DateTime.Now.ToString("yyyy-MM-dd, HH_mm_ss");
-            string fileName = $"{videoTitle} ({exportTime})";
+            string fileName = Regex.Replace(
+                $"{videoTitle} ({exportTime})",
+                @"[\\/:*?""<>|]",
+                "_"
+            );
             string timeAndDate = "SimpVid Gist Export at " + exportTime.Replace("_", ":");
 
             // Initialize file save dialog box.
