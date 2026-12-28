@@ -7,6 +7,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>0AC69FFF-1BF8-4C05-B847-7DED3F73E83B_.ico</ApplicationIcon>
+	  <Product>SimpVid Gist - Quickly extract and summarize Youtube Transctipts</Product>
+	  <Copyright>Copyright © 2026 RationalZombie</Copyright>
+	  <AssemblyVersion>1.6.2.0</AssemblyVersion>
+	  <FileVersion>1.6.2.0</FileVersion>
+	  <InformationalVersion>1.6.2</InformationalVersion>
+	  <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>
