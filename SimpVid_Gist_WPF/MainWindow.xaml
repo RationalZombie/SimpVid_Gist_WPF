@@ -131,7 +131,7 @@
                     <PasswordBox Name="ApiKeyTextBox" PasswordChar="*"/>
 
                     <Expander Margin="0,10,0,0" Header="System Prompt" FontWeight="SemiBold">
-                        <TextBox TextChanged="SystemPromptTextBox_TextChanged" AcceptsReturn="True" x:Name="SystemPromptTextBox" TextWrapping="Wrap"/>
+                        <TextBox AcceptsReturn="True" x:Name="SystemPromptTextBox" TextWrapping="Wrap"/>
                     </Expander>
 
                     <Button x:Name="SaveButton" ToolTip="Your AI API keys won't be stored." Margin="0,20,0,0" HorizontalAlignment="Center" Click="SaveButton_Click">Save Information</Button>

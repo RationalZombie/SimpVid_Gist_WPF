@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="YoutubeExplode" Version="6.6.4" />
+    <ProjectReference Include="../../SimpVid_Core/SimpVid_Core.csproj" />
   </ItemGroup>
 
 </Project>
